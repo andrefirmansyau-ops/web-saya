@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#09090b" />
+  <title>Live Room — Connecting</title>
+  <style>
+    :root{
+      --accent:#ff3b5c; --accent-2:#ff7a8f; --success:#4ade80;
+      --text:#f8fafc; --muted:rgba(248,250,252,.52); --line:rgba(255,255,255,.1);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{overflow:hidden;background:#09090b;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    .page{position:relative;display:grid;min-height:100%;place-items:center;isolation:isolate}
+    .backdrop{position:absolute;inset:-24px;z-index:-3;overflow:hidden;background:
+      radial-gradient(circle at 20% 15%,rgba(255,59,92,.30),transparent 34%),
+      radial-gradient(circle at 82% 68%,rgba(105,63,255,.24),transparent 40%),
+      linear-gradient(145deg,#21141a 0%,#09090b 45%,#111128 100%);
+      animation:drift 12s ease-in-out infinite alternate;transform:scale(1.08)}
+    .backdrop-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(9px) brightness(.42);transform:scale(1.08)}
+    .backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 20%,rgba(255,255,255,.06),transparent 55%);filter:blur(12px)}
+    .shade{position:absolute;inset:0;z-index:-2;background:radial-gradient(circle,rgba(9,9,11,.18),rgba(9,9,11,.88) 82%)}
+    .grain{position:absolute;inset:0;z-index:-1;opacity:.08;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+    .particles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+    .particle{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.28);animation:rise var(--duration) linear infinite;animation-delay:var(--delay)}
+    main{width:min(420px,calc(100% - 32px));padding:24px;text-align:center}
+    .badge{display:inline-flex;align-items:center;gap:8px;margin-bottom:20px;padding:8px 18px;border:1px solid rgba(255,59,92,.3);border-radius:999px;background:rgba(255,59,92,.12);color:#ff7188;font-size:12px;font-weight:800;letter-spacing:.13em;opacity:0;animation:enter .7s .1s forwards}
+    .live-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:pulse 1.4s infinite}
+    .spinner{position:relative;width:76px;height:76px;margin:0 auto 22px;opacity:0;animation:enter .7s .25s forwards}
+    .spinner::before,.spinner::after{content:"";position:absolute;border:3px solid transparent;border-radius:50%}
+    .spinner::before{inset:0;border-top-color:rgba(255,255,255,.65);border-right-color:rgba(255,255,255,.13);animation:spin 1.15s linear infinite}
+    .spinner::after{inset:12px;border-top-color:var(--accent);border-left-color:rgba(255,59,92,.18);animation:spin 1.7s linear infinite reverse}
+    h1{font-size:clamp(20px,6vw,24px);line-height:1.2;opacity:0;animation:enter .7s .4s forwards}
+    .subtitle{margin-top:8px;color:var(--muted);font-size:13px;opacity:0;animation:enter .7s .55s forwards}
+    .progress{width:210px;max-width:80%;height:4px;margin:25px auto 13px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.08);opacity:0;animation:enter .7s .7s forwards}
+    .bar{width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent-2));box-shadow:0 0 14px rgba(255,59,92,.65);transition:width .45s cubic-bezier(.4,0,.2,1)}
+    .status{min-height:18px;color:rgba(255,255,255,.42);font-size:12px;letter-spacing:.03em;opacity:0;animation:enter .7s .85s forwards}
+    .preview{position:relative;height:178px;margin-top:24px;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:
+      radial-gradient(circle at 50% 30%,rgba(255,122,143,.36),transparent 27%),
+      linear-gradient(145deg,#3b1e29,#15131e 50%,#23163c);box-shadow:0 18px 55px rgba(0,0,0,.38);opacity:0;transform:translateY(10px);animation:cardIn .7s .5s forwards}
+    .preview-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.78}
+    .preview::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to bottom,rgba(0,0,0,.35),transparent 40%,rgba(0,0,0,.66))}
+    .orb{position:absolute;left:50%;top:50%;width:92px;height:92px;transform:translate(-50%,-52%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9cab,#db3659 42%,#70152e);filter:blur(1px);box-shadow:0 0 50px rgba(255,59,92,.35);opacity:.7}
+    .top,.bottom{z-index:2}
+    .top,.bottom{position:absolute;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between}.top{top:12px}.bottom{bottom:12px;justify-content:flex-start;gap:9px;text-align:left}
+    .viewers,.quality{padding:5px 9px;border-radius:999px;background:rgba(0,0,0,.48);font-size:11px;font-weight:700;backdrop-filter:blur(8px)}
+    .viewers{display:flex;align-items:center;gap:6px}.online{width:6px;height:6px;border-radius:50%;background:var(--success);box-shadow:0 0 8px var(--success)}
+    .quality{border-radius:5px;background:rgba(255,59,92,.88);letter-spacing:.06em}
+    .avatar{display:grid;width:34px;height:34px;place-items:center;border:2px solid rgba(255,255,255,.22);border-radius:50%;background:linear-gradient(135deg,#8067ff,#d94f87);font-size:15px}.name{font-size:13px;font-weight:700}.caption{margin-top:2px;color:rgba(255,255,255,.58);font-size:10px}
+    .toast{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:50%;display:flex;align-items:center;gap:9px;white-space:nowrap;padding:11px 18px;transform:translate(-50%,18px);border:1px solid var(--line);border-radius:999px;background:rgba(15,15,18,.82);box-shadow:0 12px 36px rgba(0,0,0,.3);backdrop-filter:blur(14px);color:rgba(255,255,255,.7);font-size:12px;opacity:0;transition:.45s ease}.toast.show{opacity:1;transform:translate(-50%,0)}
+    .mini{width:13px;height:13px;border:2px solid rgba(255,255,255,.12);border-top-color:var(--success);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}} @keyframes pulse{50%{opacity:.3;transform:scale(.82)}}
+    @keyframes enter{to{opacity:1}} @keyframes cardIn{to{opacity:1;transform:none}}
+    @keyframes rise{0%{transform:translateY(0);opacity:0}10%,85%{opacity:.5}100%{transform:translateY(-110vh);opacity:0}}
+    @keyframes drift{to{transform:scale(1.14) translate3d(-1.5%,1%,0)}}
+    @media(max-height:720px){main{transform:scale(.88)}.toast{bottom:12px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="backdrop">
+      <video class="backdrop-video" autoplay muted loop playsinline preload="auto" poster="https://res.cloudinary.com/lkzb06gx/image/upload/v1783511464/mds1_qcbkpe.jpg">
+        <source src="https://res.cloudinary.com/daxme62nv/video/upload/v1781997496/Visit_onlyshare.io_for_MORE_12408_online-video-cutter.com_cez235.mp4" type="video/mp4" />
+      </video>
+    </div><div class="shade"></div><div class="grain"></div>
+    <div class="particles" id="particles" aria-hidden="true"></div>
+    <main>
+      <div class="badge"><span class="live-dot"></span>LIVE</div>
+      <div class="spinner" aria-hidden="true"></div>
+      <h1 id="title">Menghubungkan ke siaran...</h1>
+      <p class="subtitle">Menyiapkan pengalaman menonton</p>
+      <div class="progress" role="progressbar" aria-label="Progres memuat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar" id="bar"></div></div>
+      <div class="status" id="status" aria-live="polite">Memulai...</div>
+      <section class="preview" aria-label="Pratinjau siaran">
+        <video class="preview-video" autoplay muted loop playsinline preload="auto" poster="https://res.cloudinary.com/lkzb06gx/image/upload/v1783511464/mds1_qcbkpe.jpg">
+          <source src="https://res.cloudinary.com/daxme62nv/video/upload/v1781996596/Visit_onlyshare.io_for_MORE_12481_online-video-cutter.com_q8yfnt.mp4" type="video/mp4" />
+        </video>
+        <div class="top"><div class="viewers"><span class="online"></span><span id="viewers">1.284</span></div><div class="quality">HD</div></div>
+        <div class="bottom"><div class="avatar">●</div><div><div class="name">Live Room</div><div class="caption">Siaran segera dimulai</div></div></div>
+      </section>
+    </main>
+    <div class="toast" id="toast"><span class="mini"></span><span>Menyiapkan ruang siaran...</span></div>
+  </div>
+  <script>
+    const CONFIG = {
+      duration: 5200,
+      redirectUrl: "https://dfhgbdc.usclickst.com/s/b5bb292c6422f?track=INSOMNIA&preland=Adult&subsource=INSOMNIA&ext_click_id=INSOMNIA", // Alamat tujuan setelah loading selesai.
+      statuses: ["Memulai...","Memuat media...","Menyesuaikan kualitas...","Menyiapkan pemutar...","Hampir selesai...","Siap ditonton"],
+      startViewers: 1284
+    };
+
+    const particles = document.querySelector('#particles');
+    for(let i=0;i<26;i++){
+      const dot=document.createElement('i'); dot.className='particle';
+      dot.style.left=Math.random()*100+'%';
+      dot.style.setProperty('--delay',(-Math.random()*18)+'s');
+      dot.style.setProperty('--duration',(14+Math.random()*14)+'s');
+      particles.appendChild(dot);
+    }
+
+    const bar=document.querySelector('#bar'), status=document.querySelector('#status');
+    const progress=document.querySelector('.progress'), title=document.querySelector('#title');
+    const started=performance.now();
+    function update(now){
+      const ratio=Math.min((now-started)/CONFIG.duration,1);
+      const eased=1-Math.pow(1-ratio,2.2);
+      const value=Math.round(eased*100);
+      bar.style.width=value+'%'; progress.setAttribute('aria-valuenow',value);
+      const index=Math.min(Math.floor(ratio*CONFIG.statuses.length),CONFIG.statuses.length-1);
+      status.textContent=CONFIG.statuses[index];
+      if(ratio>.42) title.textContent='Menyiapkan siaran...';
+      if(ratio>.78) title.textContent='Hampir siap...';
+      if(ratio<1) requestAnimationFrame(update);
+      else { title.textContent='Siaran siap'; document.querySelector('#toast span:last-child').textContent='Ruang berhasil disiapkan'; if(CONFIG.redirectUrl) setTimeout(()=>location.assign(CONFIG.redirectUrl),350); }
+    }
+    requestAnimationFrame(update);
+    setTimeout(()=>document.querySelector('#toast').classList.add('show'),1500);
+
+    let viewers=CONFIG.startViewers;
+    setInterval(()=>{viewers=Math.max(1,viewers+Math.floor(Math.random()*9)-4);document.querySelector('#viewers').textContent=new Intl.NumberFormat('id-ID').format(viewers)},2200);
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a1b721797aa15c61',t:'MTc4NDEwMTM0OQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script defer src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
